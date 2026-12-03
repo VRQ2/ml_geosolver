@@ -8,48 +8,48 @@ dataset:
   test_filename: test.csv
 
 region_filter:
-  # ISO 3166-1 alpha-2 codes for European countries
+  # ISO 3166-1 alpha-2 codes for European countries (quoted to avoid YAML 1.1 bool parsing for NO)
   countries:
-    - AL
-    - AD
-    - AT
-    - BE
-    - BA
-    - BG
-    - HR
-    - CZ
-    - DK
-    - EE
-    - FI
-    - FR
-    - DE
-    - GR
-    - HU
-    - IE
-    - IT
-    - LV
-    - LI
-    - LT
-    - LU
-    - MT
-    - MD
-    - MC
-    - ME
-    - NL
-    - MK
-    - NO
-    - PL
-    - PT
-    - RO
-    - SM
-    - RS
-    - SK
-    - SI
-    - ES
-    - SE
-    - CH
-    - UA
-    - GB
+    - "AL"
+    - "AD"
+    - "AT"
+    - "BE"
+    - "BA"
+    - "BG"
+    - "HR"
+    - "CZ"
+    - "DK"
+    - "EE"
+    - "FI"
+    - "FR"
+    - "DE"
+    - "GR"
+    - "HU"
+    - "IE"
+    - "IT"
+    - "LV"
+    - "LI"
+    - "LT"
+    - "LU"
+    - "MT"
+    - "MD"
+    - "MC"
+    - "ME"
+    - "NL"
+    - "MK"
+    - "NO"
+    - "PL"
+    - "PT"
+    - "RO"
+    - "SM"
+    - "RS"
+    - "SK"
+    - "SI"
+    - "ES"
+    - "SE"
+    - "CH"
+    - "UA"
+    - "GB"
   # Continental Europe bounding box to exclude overseas territories
   bbox:
     min_lat: 34.5
