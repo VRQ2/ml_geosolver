@@ -1,0 +1,30 @@
+# Main model configuration: Fine-tuned ViT + Adaptive H3 Geocell Classification Head
+model:
+  name: openai/clip-vit-large-patch14-336
+  freeze_backbone: false
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  dropout: 0.1
+
+loss:
+  type: cross_entropy
+  label_smoothing: 0.1
+  haversine_weighting: false
+
+training:
+  batch_size: 64
+  epochs: 10
+  learning_rate: 3.0e-5
+  weight_decay: 1.0e-2
+  warmup_ratio: 0.05
+  mixed_precision: bf16
+  seed: 42
+
+inference:
+  aggregation: top_k_weighted  # options: argmax, top_k_weighted
+  top_k: 5
+
+logging:
+  project: geoguessr-solver
+  use_wandb: true

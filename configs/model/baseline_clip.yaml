@@ -1,0 +1,17 @@
+# Baseline configuration: Frozen CLIP/DINOv2 backbone + Linear Probe / FAISS k-NN
+model:
+  name: openai/clip-vit-base-patch16
+  freeze_backbone: true
+  head_type: linear  # options: linear, faiss_knn
+  top_k_knn: 10
+
+training:
+  batch_size: 128
+  epochs: 15
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+  seed: 42
+
+logging:
+  project: geoguessr-solver
+  use_wandb: true

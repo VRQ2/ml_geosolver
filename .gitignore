@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+
+# Testing & Linting
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Data & Artifacts
+data/raw/
+data/processed/
+data/cache/
+*.parquet
+*.csv
+*.zip
+*.tar
+*.tar.gz
+
+# Model Checkpoints & Logs
+checkpoints/
+outputs/
+logs/
+wandb/
+mlruns/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

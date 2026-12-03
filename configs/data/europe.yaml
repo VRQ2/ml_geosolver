@@ -1,0 +1,74 @@
+run_name: europe_200k
+
+dataset:
+  repo_id: osv5m/osv5m
+  raw_dir: data/raw/osv5m
+  processed_dir: data/processed/europe_200k
+  train_filename: train.csv
+  test_filename: test.csv
+
+region_filter:
+  # ISO 3166-1 alpha-2 codes for European countries
+  countries:
+    - AL
+    - AD
+    - AT
+    - BE
+    - BA
+    - BG
+    - HR
+    - CZ
+    - DK
+    - EE
+    - FI
+    - FR
+    - DE
+    - GR
+    - HU
+    - IE
+    - IT
+    - LV
+    - LI
+    - LT
+    - LU
+    - MT
+    - MD
+    - MC
+    - ME
+    - NL
+    - MK
+    - NO
+    - PL
+    - PT
+    - RO
+    - SM
+    - RS
+    - SK
+    - SI
+    - ES
+    - SE
+    - CH
+    - UA
+    - GB
+  # Continental Europe bounding box to exclude overseas territories
+  bbox:
+    min_lat: 34.5
+    max_lat: 71.5
+    min_lon: -11.0
+    max_lon: 41.0
+
+split:
+  # Target number of training+val samples (null = keep all matching)
+  max_train_samples: 200000
+  max_test_samples: 25000
+  val_ratio: 0.1
+  group_column: sequence
+  seed: 42
+
+h3:
+  min_resolution: 2
+  max_resolution: 6
+  min_samples_per_cell: 30
+  max_samples_per_cell: 500
+  # Drop rare training cells below min_samples_per_cell after merge attempts
+  drop_underpopulated_train: true

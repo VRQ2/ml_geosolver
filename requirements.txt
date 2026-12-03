@@ -1,0 +1,25 @@
+# Core ML & Vision
+torch>=2.2.0
+torchvision>=0.17.0
+timm>=1.0.0
+transformers>=4.40.0
+albumentations>=1.4.0
+
+# Data & Geospatial
+datasets>=2.19.0
+huggingface_hub>=0.23.0
+polars>=0.20.0
+pyarrow>=15.0.0
+h3>=4.0.0
+numpy>=1.26.0
+scikit-learn>=1.4.0
+
+# Config, Logging & MLOps
+pyyaml>=6.0.1
+tqdm>=4.66.0
+wandb>=0.17.0
+
+# Optional: Retrieval baseline & Dev
+# faiss-cpu>=1.8.0
+pytest>=8.0.0
+ruff>=0.4.0
