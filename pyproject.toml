@@ -44,6 +44,7 @@ dev = [
 
 [project.scripts]
 geosolver-prepare-data = "geosolver.scripts.prepare_data:main"
+geosolver-download-images = "geosolver.scripts.download_images:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
