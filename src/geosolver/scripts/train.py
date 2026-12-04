@@ -31,6 +31,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--images-dir", type=Path, default=Path("data/images"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/vit_h3"))
     parser.add_argument("--num-workers", type=int, default=2)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--grad-accum", type=int, default=None)
     parser.add_argument("--no-wandb", action="store_true")
     return parser.parse_args()
 
@@ -83,7 +85,12 @@ def main() -> None:
         transform=build_transforms(image_size=image_size, is_train=False, norm_preset=norm_preset),
     )
 
-    batch_size = int(t_cfg.get("batch_size", 64))
+    batch_size = int(args.batch_size if args.batch_size is not None else t_cfg.get("batch_size", 16))
+    grad_accum = int(
+        args.grad_accum
+        if args.grad_accum is not None
+        else t_cfg.get("gradient_accumulation_steps", 1)
+    )
     pin_mem = device.type == "cuda"
     train_loader = DataLoader(
         train_ds, batch_size=batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=pin_mem
@@ -143,6 +150,7 @@ def main() -> None:
         label_smoothing=label_smoothing,
         mixed_precision=mixed_precision,
         top_k=top_k,
+        gradient_accumulation_steps=grad_accum,
         device=device,
         wandb_run=wandb_run,
     )

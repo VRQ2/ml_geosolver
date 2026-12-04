@@ -117,6 +117,7 @@ def train_geocell_model(
     label_smoothing: float = 0.1,
     mixed_precision: str = "bf16",
     top_k: int = 5,
+    gradient_accumulation_steps: int = 1,
     device: str | torch.device = "cuda",
     wandb_run: Any | None = None,
 ) -> dict[str, float]:
@@ -125,13 +126,15 @@ def train_geocell_model(
     model = model.to(dev)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    grad_accum = max(1, gradient_accumulation_steps)
     amp_dtype = _resolve_amp_dtype(mixed_precision, dev)
     scaler = torch.amp.GradScaler("cuda", enabled=(amp_dtype == torch.float16))
 
     trainable_params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=weight_decay)
 
-    total_steps = max(1, epochs * len(train_loader))
+    steps_per_epoch = max(1, math.ceil(len(train_loader) / grad_accum))
+    total_steps = max(1, epochs * steps_per_epoch)
     warmup_steps = int(total_steps * warmup_ratio)
     scheduler = build_cosine_warmup_scheduler(optimizer, total_steps, warmup_steps)
     criterion = nn.CrossEntropyLoss(label_smoothing=label_smoothing)
@@ -144,32 +147,37 @@ def train_geocell_model(
         model.train()
         running_loss = 0.0
         seen = 0
+        optimizer.zero_grad(set_to_none=True)
 
         pbar = tqdm(train_loader, desc=f"Epoch {epoch:02d}/{epochs:02d}")
-        for batch in pbar:
+        for step_idx, batch in enumerate(pbar, start=1):
             imgs = batch["image"].to(dev, non_blocking=True)
             labels = batch["cell_id"].to(dev, non_blocking=True)
 
-            optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device_type=dev.type, dtype=amp_dtype, enabled=(amp_dtype is not None)):
                 logits = model(imgs)
-                loss = criterion(logits, labels)
+                raw_loss = criterion(logits, labels)
+                loss = raw_loss / grad_accum
 
             if scaler.is_enabled():
                 scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(trainable_params, max_norm=1.0)
-                scaler.step(optimizer)
-                scaler.update()
             else:
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(trainable_params, max_norm=1.0)
-                optimizer.step()
 
-            scheduler.step()
+            if step_idx % grad_accum == 0 or step_idx == len(train_loader):
+                if scaler.is_enabled():
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(trainable_params, max_norm=1.0)
+                    scaler.step(optimizer)
+                    scaler.update()
+                else:
+                    torch.nn.utils.clip_grad_norm_(trainable_params, max_norm=1.0)
+                    optimizer.step()
+                optimizer.zero_grad(set_to_none=True)
+                scheduler.step()
 
             bs = len(labels)
-            running_loss += float(loss.item()) * bs
+            running_loss += float(raw_loss.item()) * bs
             seen += bs
             pbar.set_postfix(loss=f"{running_loss / seen:.4f}", lr=f"{scheduler.get_last_lr()[0]:.2e}")
 
