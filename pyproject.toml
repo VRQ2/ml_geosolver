@@ -19,6 +19,7 @@ dependencies = [
     "torchvision>=0.17.0",
     "timm>=1.0.0",
     "transformers>=4.40.0",
+    "peft>=0.11.0",
     "albumentations>=1.4.0",
     "datasets>=2.19.0",
     "huggingface_hub>=0.23.0",
@@ -46,6 +47,7 @@ dev = [
 geosolver-prepare-data = "geosolver.scripts.prepare_data:main"
 geosolver-download-images = "geosolver.scripts.download_images:main"
 geosolver-baseline = "geosolver.scripts.run_baseline:main"
+geosolver-train = "geosolver.scripts.train:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
