@@ -40,3 +40,32 @@ def test_geodataset_reads_sharded_images_and_filters_missing(tmp_path: Path) -> 
     assert sample["image"].dtype == torch.float32
     assert sample["cell_id"].item() == 3
     assert sample["id"] == "ab001"
+
+
+def test_geodataset_skips_corrupted_image(tmp_path: Path) -> None:
+    images_dir = tmp_path / "images"
+    (images_dir / "ab").mkdir(parents=True)
+    (images_dir / "cd").mkdir(parents=True)
+
+    # Corrupted 0-byte file followed by a valid JPEG
+    (images_dir / "ab" / "ab001.jpg").write_bytes(b"not-a-valid-jpeg")
+    Image.fromarray(np.full((32, 32, 3), 200, dtype=np.uint8)).save(images_dir / "cd" / "cd002.jpg")
+
+    parquet_path = tmp_path / "train.parquet"
+    pl.DataFrame(
+        {
+            "id": ["ab001", "cd002"],
+            "cell_id": [1, 2],
+            "latitude": [52.23, 50.06],
+            "longitude": [21.01, 19.94],
+        }
+    ).write_parquet(parquet_path)
+
+    ds = GeoDataset(
+        parquet_path=parquet_path,
+        images_dir=images_dir,
+        transform=build_transforms(image_size=64, is_train=False, norm_preset="clip"),
+    )
+    sample = ds[0]
+    assert sample["id"] == "cd002"
+    assert sample["cell_id"].item() == 2

@@ -11,8 +11,10 @@ import numpy as np
 import polars as pl
 import torch
 from albumentations.pytorch import ToTensorV2
-from PIL import Image
+from PIL import Image, ImageFile
 from torch.utils.data import Dataset
+
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 logger = logging.getLogger(__name__)
 
@@ -131,8 +133,17 @@ class GeoDataset(Dataset[dict[str, Any]]):
         return len(self.ids)
 
     def __getitem__(self, idx: int) -> dict[str, Any]:
-        with Image.open(self.paths[idx]) as img:
-            image_np = np.asarray(img.convert("RGB"))
+        n = len(self.ids)
+        for offset in range(min(10, n)):
+            cur_idx = (idx + offset) % n
+            try:
+                with Image.open(self.paths[cur_idx]) as img:
+                    image_np = np.asarray(img.convert("RGB"))
+                break
+            except (OSError, ValueError) as exc:
+                logger.warning("Skipping corrupted image %s: %s", self.paths[cur_idx], exc)
+        else:
+            raise RuntimeError(f"Failed to load a valid image starting at index {idx}.")
 
         if self.transform is not None:
             image_tensor = self.transform(image=image_np)["image"]
@@ -141,8 +152,8 @@ class GeoDataset(Dataset[dict[str, Any]]):
 
         return {
             "image": image_tensor,
-            "cell_id": torch.tensor(self.cell_ids[idx], dtype=torch.long),
-            "latitude": torch.tensor(self.lats[idx], dtype=torch.float64),
-            "longitude": torch.tensor(self.lons[idx], dtype=torch.float64),
-            "id": self.ids[idx],
+            "cell_id": torch.tensor(self.cell_ids[cur_idx], dtype=torch.long),
+            "latitude": torch.tensor(self.lats[cur_idx], dtype=torch.float64),
+            "longitude": torch.tensor(self.lons[cur_idx], dtype=torch.float64),
+            "id": self.ids[cur_idx],
         }
