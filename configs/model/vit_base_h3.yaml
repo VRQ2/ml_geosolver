@@ -1,0 +1,32 @@
+# Fast fine-tuning configuration: CLIP ViT-B/16 (224x224) + LoRA + H3 Geocell Head
+# Apples-to-apples comparison against baseline_clip.yaml and ~10x faster than ViT-L/14-336.
+model:
+  name: openai/clip-vit-base-patch16
+  freeze_backbone: false
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  dropout: 0.1
+
+loss:
+  type: cross_entropy
+  label_smoothing: 0.1
+  haversine_weighting: false
+
+training:
+  batch_size: 64
+  gradient_accumulation_steps: 1
+  epochs: 5
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-2
+  warmup_ratio: 0.05
+  mixed_precision: bf16
+  seed: 42
+
+inference:
+  aggregation: top_k_weighted
+  top_k: 5
+
+logging:
+  project: geoguessr-solver
+  use_wandb: true
