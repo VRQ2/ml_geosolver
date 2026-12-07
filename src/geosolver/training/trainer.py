@@ -120,8 +120,9 @@ def train_geocell_model(
     gradient_accumulation_steps: int = 1,
     device: str | torch.device = "cuda",
     wandb_run: Any | None = None,
+    resume_path: Path | None = None,
 ) -> dict[str, float]:
-    """Train ViTGeocellModel and save the best checkpoint by validation GeoGuessr score."""
+    """Train ViTGeocellModel and save best/last checkpoints by validation GeoGuessr score."""
     dev = torch.device(device)
     model = model.to(dev)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -139,11 +140,25 @@ def train_geocell_model(
     scheduler = build_cosine_warmup_scheduler(optimizer, total_steps, warmup_steps)
     criterion = nn.CrossEntropyLoss(label_smoothing=label_smoothing)
 
+    start_epoch = 1
     best_score = -1.0
     best_metrics: dict[str, float] = {}
     history: list[dict[str, float]] = []
 
-    for epoch in range(1, epochs + 1):
+    if resume_path is not None and resume_path.exists():
+        ckpt = torch.load(resume_path, map_location=dev, weights_only=False)
+        model.load_state_dict(ckpt["model_state_dict"])
+        if "optimizer_state_dict" in ckpt:
+            optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        if "scheduler_state_dict" in ckpt:
+            scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+        start_epoch = int(ckpt.get("epoch", 0)) + 1
+        best_score = float(ckpt.get("best_score", -1.0))
+        best_metrics = dict(ckpt.get("best_metrics", {}))
+        history = list(ckpt.get("history", []))
+        logger.info("Resumed training from %s at epoch %d.", resume_path, start_epoch)
+
+    for epoch in range(start_epoch, epochs + 1):
         model.train()
         running_loss = 0.0
         seen = 0
@@ -223,6 +238,19 @@ def train_geocell_model(
                 {"epoch": epoch, "model_state_dict": model.state_dict(), "val_metrics": best_metrics},
                 output_dir / "best_model.pt",
             )
+
+        torch.save(
+            {
+                "epoch": epoch,
+                "model_state_dict": model.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+                "scheduler_state_dict": scheduler.state_dict(),
+                "best_score": best_score,
+                "best_metrics": best_metrics,
+                "history": history,
+            },
+            output_dir / "last_checkpoint.pt",
+        )
 
     (output_dir / "metrics_history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
     return best_metrics

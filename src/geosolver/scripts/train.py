@@ -33,6 +33,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--grad-accum", type=int, default=None)
+    parser.add_argument("--resume", type=Path, default=None, help="Path to last_checkpoint.pt to resume.")
     parser.add_argument("--no-wandb", action="store_true")
     return parser.parse_args()
 
@@ -153,6 +154,7 @@ def main() -> None:
         gradient_accumulation_steps=grad_accum,
         device=device,
         wandb_run=wandb_run,
+        resume_path=args.resume,
     )
 
     # Load best checkpoint and evaluate on official OSV-5M test split
