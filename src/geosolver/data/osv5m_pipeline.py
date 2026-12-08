@@ -76,10 +76,11 @@ def subsample_by_group(
     if group_col not in df.columns:
         return df.sample(n=max_samples, seed=seed, shuffle=True)
 
-    # Shuffle unique groups deterministically, then take groups until reaching max_samples
+    # Sort groups before shuffling so Polars' parallel group_by order is 100% deterministic
     group_counts = (
         df.group_by(group_col)
         .len()
+        .sort(group_col)
         .sample(fraction=1.0, shuffle=True, seed=seed)
         .with_columns(pl.col("len").cum_sum().alias("cum_len"))
     )
