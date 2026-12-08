@@ -49,6 +49,7 @@ geosolver-download-images = "geosolver.scripts.download_images:main"
 geosolver-baseline = "geosolver.scripts.run_baseline:main"
 geosolver-train = "geosolver.scripts.train:main"
 geosolver-eval = "geosolver.scripts.eval_model:main"
+geosolver-predict = "geosolver.scripts.predict:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
