@@ -118,6 +118,7 @@ def download_filtered_images(
     images_dir: str | Path,
     tmp_dir: str | Path = "data/tmp_zips",
     max_zips_per_split: int | None = None,
+    splits: tuple[str, ...] = ("train", "test"),
 ) -> dict[str, int]:
     """Download only images matching `train.parquet`, `val.parquet`, and `test.parquet`."""
     proc_path = Path(processed_dir)
@@ -139,26 +140,31 @@ def download_filtered_images(
         "Found %d train zips and %d test zips in %s.", len(train_zips), len(test_zips), repo_id
     )
 
-    extracted_train = _process_zip_group(
-        repo_id=repo_id,
-        zip_files=train_zips,
-        target_ids=train_val_ids,
-        images_dir=img_path,
-        tmp_dir=tmp_path,
-        completed_zips=completed_zips,
-        state_file=state_file,
-        max_zips=max_zips_per_split,
-    )
-    extracted_test = _process_zip_group(
-        repo_id=repo_id,
-        zip_files=test_zips,
-        target_ids=test_ids,
-        images_dir=img_path,
-        tmp_dir=tmp_path,
-        completed_zips=completed_zips,
-        state_file=state_file,
-        max_zips=max_zips_per_split,
-    )
+    extracted_train = 0
+    if "train" in splits:
+        extracted_train = _process_zip_group(
+            repo_id=repo_id,
+            zip_files=train_zips,
+            target_ids=train_val_ids,
+            images_dir=img_path,
+            tmp_dir=tmp_path,
+            completed_zips=completed_zips,
+            state_file=state_file,
+            max_zips=max_zips_per_split,
+        )
+
+    extracted_test = 0
+    if "test" in splits:
+        extracted_test = _process_zip_group(
+            repo_id=repo_id,
+            zip_files=test_zips,
+            target_ids=test_ids,
+            images_dir=img_path,
+            tmp_dir=tmp_path,
+            completed_zips=completed_zips,
+            state_file=state_file,
+            max_zips=max_zips_per_split,
+        )
 
     if tmp_path.exists():
         shutil.rmtree(tmp_path, ignore_errors=True)

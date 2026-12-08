@@ -39,6 +39,13 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional limit of zip archives per split (useful for smoke tests).",
     )
+    parser.add_argument(
+        "--splits",
+        nargs="+",
+        default=["train", "test"],
+        choices=["train", "test"],
+        help="Which splits to download images for.",
+    )
     return parser.parse_args()
 
 
@@ -55,6 +62,7 @@ def main() -> None:
         images_dir=args.images_dir,
         tmp_dir=args.tmp_dir,
         max_zips_per_split=args.max_zips_per_split,
+        splits=tuple(args.splits),
     )
     print(json.dumps(summary, indent=2))
 
