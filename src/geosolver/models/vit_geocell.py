@@ -37,18 +37,20 @@ class ViTGeocellModel(nn.Module):
         lora_r: int = 16,
         lora_alpha: int = 32,
         backbone_override: nn.Module | None = None,
+        attn_implementation: str | None = None,
     ) -> None:
         super().__init__()
         self.model_name = model_name
         self.num_cells = num_cells
         self.is_clip = "clip" in model_name.lower()
 
+        load_kwargs = {"attn_implementation": attn_implementation} if attn_implementation else {}
         if backbone_override is not None:
             self.backbone = backbone_override
         elif self.is_clip:
-            self.backbone = CLIPVisionModel.from_pretrained(model_name)
+            self.backbone = CLIPVisionModel.from_pretrained(model_name, **load_kwargs)
         else:
-            self.backbone = AutoModel.from_pretrained(model_name)
+            self.backbone = AutoModel.from_pretrained(model_name, **load_kwargs)
 
         hidden_dim = int(self.backbone.config.hidden_size)
 
@@ -72,13 +74,18 @@ class ViTGeocellModel(nn.Module):
             nn.Linear(hidden_dim, num_cells),
         )
 
-    def forward(self, pixel_values: torch.Tensor) -> torch.Tensor:
-        outputs = self.backbone(pixel_values=pixel_values)
+    def forward(
+        self, pixel_values: torch.Tensor, return_attentions: bool = False
+    ) -> torch.Tensor | tuple[torch.Tensor, tuple[torch.Tensor, ...]]:
+        outputs = self.backbone(pixel_values=pixel_values, output_attentions=return_attentions)
         if hasattr(outputs, "pooler_output") and outputs.pooler_output is not None:
             feats = outputs.pooler_output
         else:
             feats = outputs.last_hidden_state[:, 0]
-        return self.head(feats)
+        logits = self.head(feats)
+        if return_attentions:
+            return logits, outputs.attentions
+        return logits
 
     def count_parameters(self) -> tuple[int, int]:
         """Return (trainable_params, total_params)."""

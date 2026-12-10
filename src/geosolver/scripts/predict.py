@@ -15,6 +15,10 @@ from PIL import Image
 
 from geosolver.config import load_data_config
 from geosolver.data.dataset import build_transforms
+from geosolver.evaluation.explainability import (
+    compute_vit_attention_rollout,
+    overlay_attention_heatmap,
+)
 from geosolver.models.baseline import decode_cell_predictions
 from geosolver.models.vit_geocell import ViTGeocellModel
 
@@ -32,6 +36,12 @@ def parse_args() -> argparse.Namespace:
         help="Optional direct path to cells.parquet (overrides data-config).",
     )
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument(
+        "--save-attention",
+        type=Path,
+        default=None,
+        help="Optional output PNG path to save ViT Attention Rollout heatmap overlay.",
+    )
     return parser.parse_args()
 
 
@@ -66,6 +76,7 @@ def main() -> None:
         use_lora=bool(m_cfg.get("use_lora", True)),
         lora_r=int(m_cfg.get("lora_r", 16)),
         lora_alpha=int(m_cfg.get("lora_alpha", 32)),
+        attn_implementation="eager" if args.save_attention is not None else None,
     ).to(device)
 
     ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
@@ -77,7 +88,16 @@ def main() -> None:
         image_np = np.asarray(img.convert("RGB"))
     tensor = transform(image=image_np)["image"].unsqueeze(0).to(device)
 
-    logits = model(tensor).cpu()
+    if args.save_attention is not None:
+        logits, attentions = model(tensor, return_attentions=True)
+        heatmap = compute_vit_attention_rollout(attentions)
+        vis_rgb = overlay_attention_heatmap(image_np, heatmap, alpha=0.45, side_by_side=True)
+        args.save_attention.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(vis_rgb).save(args.save_attention)
+    else:
+        logits = model(tensor)
+
+    logits = logits.cpu()
     probs = F.softmax(logits, dim=-1).squeeze(0)
 
     argmax_lat, argmax_lon = decode_cell_predictions(logits, cell_lats, cell_lons, top_k=1)
@@ -112,6 +132,8 @@ def main() -> None:
         },
         "top_cells": top_cells,
     }
+    if args.save_attention is not None:
+        result["attention_map"] = str(args.save_attention)
     print(json.dumps(result, indent=2))
 
 
